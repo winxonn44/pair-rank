@@ -48,3 +48,19 @@ def test_unbuilt_frontend_is_a_404_not_a_crash(
 ) -> None:
     settings.FRONTEND_DIST = tmp_path
     assert client.get("/").status_code == 404
+
+
+def test_django_responses_refuse_to_be_framed(client: Client, built_frontend: Path) -> None:
+    assert client.get("/list/3")["X-Frame-Options"] == "DENY"
+    assert client.get("/api/lists/")["X-Frame-Options"] == "DENY"
+
+
+def test_whitenoise_files_refuse_to_be_framed() -> None:
+    from django.conf import settings
+
+    headers: dict[str, str] = {}
+    settings.WHITENOISE_ADD_HEADERS_FUNCTION(headers, "/x/index.html", "/index.html")
+    assert headers == {"X-Frame-Options": "DENY"}
+    assert settings.WHITENOISE_IMMUTABLE_FILE_TEST("", "/main-ILQ2HRKX.js")
+    assert not settings.WHITENOISE_IMMUTABLE_FILE_TEST("", "/index.html")
+    assert not settings.WHITENOISE_IMMUTABLE_FILE_TEST("", "/favicon.svg")

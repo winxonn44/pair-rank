@@ -1,0 +1,28 @@
+# Render Blueprint: one free web service. The database is Neon's, so DATABASE_URL is
+# entered by hand in the dashboard and never committed.
+services:
+  - type: web
+    name: pairrank
+    runtime: python
+    plan: free
+    region: oregon
+    branch: main
+    buildCommand: >-
+      pip install ".[backend]" &&
+      cd frontend && npm ci && npx ng build --configuration production
+    # Free instances can't run a pre-deploy command, so migrations run on start.
+    startCommand: >-
+      cd backend && python manage.py migrate --noinput &&
+      exec gunicorn config.wsgi --bind 0.0.0.0:$PORT --workers 2 --timeout 60
+      --access-logfile - --access-logformat '%(h)s xff="%({x-forwarded-for}i)s" "%(r)s" %(s)s %(M)sms'
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.14.6"
+      - key: NODE_VERSION
+        value: "24.22.1"
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false
+      - key: API_NUM_PROXIES
+        value: "1"

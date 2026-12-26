@@ -48,6 +48,14 @@ jobs:
       - name: Backend tests on Postgres
         working-directory: backend
         run: pytest
+      - name: Production settings pass Django's deploy checks
+        working-directory: backend
+        env:
+          DEBUG: "0"
+          RENDER_EXTERNAL_HOSTNAME: pairrank-ci.onrender.com
+        run: |
+          SECRET_KEY="$(python -c 'import secrets; print(secrets.token_urlsafe(50))')" \
+            python manage.py check --deploy --fail-level WARNING
 
   frontend:
     runs-on: ubuntu-24.04
